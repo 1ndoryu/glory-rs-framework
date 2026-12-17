@@ -103,13 +103,9 @@ impl WebSocketHub {
 
         if let Some(mut bucket) = self.connections.get_mut(&user_id) {
             bucket.retain(|entry| {
-                let send_result = entry.tx.send(Message::Text(payload.clone()));
-                if send_result.is_ok() {
-                    delivered += 1;
-                    true
-                } else {
-                    false
-                }
+                let entregado = entry.tx.send(Message::Text(payload.clone())).is_ok();
+                delivered += usize::from(entregado);
+                entregado
             });
             remove_user = bucket.is_empty();
         }

@@ -5,8 +5,8 @@
 
 /** Bloquea el scroll del documento y devuelve la función que lo restaura. */
 export function bloquearScrollDocumento(): () => void {
-  document.body.style.overflow = 'hidden';
+  document.body.classList.add('glory-sin-scroll');
   return () => {
-    document.body.style.overflow = '';
+    document.body.classList.remove('glory-sin-scroll');
   };
 }

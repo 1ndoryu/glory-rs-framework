@@ -4,6 +4,20 @@
  *   --colorTexto, --colorFondo, --colorFondoPanel, --colorBorde,
  *   --radio, --transicion */
 
+/* Escala tipográfica propia del framework (el consumidor puede sobrescribirla). */
+:root {
+  --glory-fs-xs: 0.78rem;
+  --glory-fs-sm: 0.8rem;
+  --glory-fs-base: 0.85rem;
+  --glory-fs-md: 0.9rem;
+  --glory-fs-lg: 1rem;
+  --glory-fs-xl: 1.1rem;
+}
+
+.glory-sin-scroll {
+  overflow: hidden;
+}
+
 /* === BOTON === */
 
 .boton {
@@ -13,9 +27,9 @@
   gap: 0.5rem;
   font-weight: 500;
   border: 1px solid transparent;
-  border-radius: var(--radio);
+  border-radius: var(--radio, 8px);
   cursor: pointer;
-  transition: var(--transicion);
+  transition: var(--transicion, 0.2s ease);
   line-height: 1;
   white-space: nowrap;
 }
@@ -28,42 +42,42 @@
 /* Tamanos boton */
 .botonSm {
   padding: 0.35rem 0.75rem;
-  font-size: 0.8rem;
+  font-size: var(--glory-fs-sm);
 }
 
 .botonMd {
   padding: 0.55rem 1.1rem;
-  font-size: 0.9rem;
+  font-size: var(--glory-fs-md);
 }
 
 .botonLg {
   padding: 0.75rem 1.5rem;
-  font-size: 1rem;
+  font-size: var(--glory-fs-lg);
 }
 
 /* Variantes boton */
 .botonPrimario {
-  background-color: var(--colorAccento);
+  background-color: var(--colorAccento, #2563eb);
   color: var(--colorTextoInvertido, #fff);
 }
 
 .botonPrimario:hover:not(:disabled) {
-  background-color: var(--colorSecundario);
+  background-color: var(--colorSecundario, #1d4ed8);
 }
 
 .botonSecundario {
   background-color: transparent;
-  color: var(--colorAccento);
-  border-color: var(--colorAccento);
+  color: var(--colorAccento, #2563eb);
+  border-color: var(--colorAccento, #2563eb);
 }
 
 .botonSecundario:hover:not(:disabled) {
-  background-color: var(--colorAccento);
+  background-color: var(--colorAccento, #2563eb);
   color: var(--colorTextoInvertido, #fff);
 }
 
 .botonPeligro {
-  background-color: var(--colorPeligro);
+  background-color: var(--colorPeligro, #dc2626);
   color: var(--colorTextoInvertido, #fff);
 }
 
@@ -72,7 +86,7 @@
 }
 
 .botonExito {
-  background-color: var(--colorExito);
+  background-color: var(--colorExito, #16a34a);
   color: var(--colorTextoInvertido, #fff);
 }
 
@@ -82,11 +96,11 @@
 
 .botonFantasma {
   background-color: transparent;
-  color: var(--colorTexto);
+  color: var(--colorTexto, #1a1a1d);
 }
 
 .botonFantasma:hover:not(:disabled) {
-  background-color: var(--colorFondo);
+  background-color: var(--colorFondo, #ffffff);
 }
 
 .botonAncho {
@@ -123,44 +137,44 @@
 }
 
 .campoEtiqueta {
-  font-size: 0.85rem;
+  font-size: var(--glory-fs-base);
   font-weight: 500;
-  color: var(--colorTexto);
+  color: var(--colorTexto, #1a1a1d);
 }
 
 .campoEntrada {
-  border: 1px solid var(--colorBorde);
-  border-radius: var(--radio);
+  border: 1px solid var(--colorBorde, #d4d4d8);
+  border-radius: var(--radio, 8px);
   outline: none;
-  transition: var(--transicion);
+  transition: var(--transicion, 0.2s ease);
   width: 100%;
   font-family: inherit;
 }
 
 .campoEntrada:focus {
-  border-color: var(--colorAccento);
+  border-color: var(--colorAccento, #2563eb);
   box-shadow: 0 0 0 3px var(--sombraFoco, rgba(15, 52, 96, 0.1));
 }
 
 /* Tamanos campo */
 .campoSm {
   padding: 0.35rem 0.6rem;
-  font-size: 0.8rem;
+  font-size: var(--glory-fs-sm);
 }
 
 .campoMd {
   padding: 0.55rem 0.8rem;
-  font-size: 0.9rem;
+  font-size: var(--glory-fs-md);
 }
 
 .campoLg {
   padding: 0.7rem 1rem;
-  font-size: 1rem;
+  font-size: var(--glory-fs-lg);
 }
 
 /* Error */
 .campoError .campoEntrada {
-  border-color: var(--colorPeligro);
+  border-color: var(--colorPeligro, #dc2626);
 }
 
 .campoError .campoEntrada:focus {
@@ -168,8 +182,8 @@
 }
 
 .campoMensajeError {
-  font-size: 0.78rem;
-  color: var(--colorPeligro);
+  font-size: var(--glory-fs-xs);
+  color: var(--colorPeligro, #dc2626);
 }
 
 /* === MODAL === */
@@ -192,8 +206,8 @@
 }
 
 .modalContenido {
-  background: var(--colorFondoPanel);
-  border-radius: calc(var(--radio) * 1.5);
+  background: var(--colorFondoPanel, #ffffff);
+  border-radius: calc(var(--radio, 8px) * 1.5);
   box-shadow: var(--sombraModal, 0 8px 32px rgba(0, 0, 0, 0.12));
   width: 100%;
   max-width: 560px;
@@ -212,13 +226,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--colorBorde);
+  border-bottom: 1px solid var(--colorBorde, #d4d4d8);
 }
 
 .modalTitulo {
-  font-size: 1.1rem;
+  font-size: var(--glory-fs-xl);
   
-  color: var(--colorTexto);
+  color: var(--colorTexto, #1a1a1d);
 }
 
 .modalCuerpo {
@@ -229,7 +243,7 @@
 @media (max-width: 640px) {
   .modalContenido {
     max-width: 100%;
-    border-radius: var(--radio) var(--radio) 0 0;
+    border-radius: var(--radio, 8px) var(--radio, 8px) 0 0;
     margin-top: auto;
   }
   

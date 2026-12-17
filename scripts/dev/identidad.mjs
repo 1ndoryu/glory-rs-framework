@@ -74,7 +74,7 @@ export function databaseUrlForName(envValues, dbName) {
         return template.replaceAll('{db}', dbName);
     }
 
-    const baseUrl = process.env.DATABASE_URL || envValues.get('DATABASE_URL') || 'postgres://postgres:root@localhost:5432/postgres';
+    const baseUrl = process.env.DATABASE_URL || envValues.get('DATABASE_URL') || 'postgres://postgres@localhost:5432/postgres';
     const parsed = new URL(baseUrl);
     parsed.pathname = `/${dbName}`;
     return parsed.toString();

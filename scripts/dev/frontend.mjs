@@ -34,7 +34,8 @@ function readFrontendInstallMarker() {
 
     try {
         return JSON.parse(readFileSync(frontendInstallMarker, 'utf8'));
-    } catch {
+    } catch (err) {
+        console.warn('[glory-dev] Marcador de npm ilegible; se reinstalara:', err);
         return null;
     }
 }

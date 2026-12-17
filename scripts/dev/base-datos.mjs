@@ -38,6 +38,10 @@ export function quoteSqlIdentifier(value) {
     return `"${value.replaceAll('"', '""')}"`;
 }
 
+export function quoteSqlLiteral(value) {
+    return "'" + String(value).replaceAll("'", "''") + "'";
+}
+
 function runPsql(psql, url, sql) {
     const parsed = new URL(url);
     const env = {
@@ -142,7 +146,7 @@ export function ensureDatabaseExists(databaseUrl, dbName) {
         return;
     }
 
-    const existsResult = runPsql(psql, databaseUrl, `SELECT 1 FROM pg_database WHERE datname = '${dbName}'`);
+    const existsResult = runPsql(psql, databaseUrl, `SELECT 1 FROM pg_database WHERE datname = ${quoteSqlLiteral(dbName)}`);
     if (existsResult.status !== 0) {
         console.warn('[glory-dev] No se pudo verificar la BD local:', existsResult.stderr.trim());
         return;

@@ -4,7 +4,7 @@
 
 import { ReactNode, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { Boton } from './index';
+import Boton from './Boton';
 import { bloquearScrollDocumento } from '../../adapters/dom';
 import '../../estilos/Componentes.css';
 

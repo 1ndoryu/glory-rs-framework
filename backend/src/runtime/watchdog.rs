@@ -204,82 +204,104 @@ fn run_monitor_loop<F>(
         let check_gap = now.duration_since(state.last_check);
         state.last_check = now;
 
-        /* Grace period: no evaluar durante los primeros segundos. */
-        if now.duration_since(state.started_at) < config.grace_period {
-            let current_seq = monitored_heartbeat.sequence();
-            if current_seq != 0 {
-                state.last_sequence = current_seq;
-                state.last_progress = now;
-            }
-            continue;
-        }
-
-        if monitor_gap_is_ambiguous(check_gap, config.freeze_after) {
-            eprintln!(
-                "[rt-watchdog] monitor suspendido durante {}s; baseline reiniciado",
-                check_gap.as_secs()
-            );
-            state.last_sequence = monitored_heartbeat.sequence();
-            state.last_progress = now;
-            state.consecutive_stalled = 0;
-            continue;
-        }
-
-        let current_sequence = monitored_heartbeat.sequence();
-
-        match decide_watchdog_state(
-            state.last_sequence,
-            current_sequence,
-            state.last_progress.elapsed(),
-            config.freeze_after,
+        if let Some(diag) = revisar_ciclo(
+            &mut state,
+            config,
+            monitored_heartbeat,
+            probe_config,
+            now,
+            check_gap,
         ) {
-            WatchdogDecision::Progressed => {
-                state.last_sequence = current_sequence;
-                state.last_progress = now;
-                state.consecutive_stalled = 0;
-            }
-            WatchdogDecision::AwaitingFirstPulse | WatchdogDecision::Healthy => {
-                if current_sequence != state.last_sequence {
-                    state.consecutive_stalled = 0;
-                }
-            }
-            WatchdogDecision::Frozen => {
-                state.consecutive_stalled += 1;
-
-                /* Doble señal: verificar HTTP probe si está configurado. */
-                let probe_failed = if let Some(pc) = probe_config {
-                    let result = http_probe_loopback(pc.port, &pc.path, pc.timeout);
-                    if result == ProbeResult::Responded {
-                        state.consecutive_stalled = 0;
-                        state.last_progress = now;
-                        false
-                    } else {
-                        true
-                    }
-                } else {
-                    true
-                };
-
-                if probe_failed && state.consecutive_stalled > 0 {
-                    let frozen_for = state.last_progress.elapsed();
-
-                    log_diagnostics(&DiagnosticState {
-                        last_sequence: state.last_sequence,
-                        current_sequence,
-                        frozen_for,
-                        uptime: state.started_at,
-                        probe_url: probe_config
-                            .as_ref()
-                            .map(|pc| format!("http://127.0.0.1:{}{}", pc.port, pc.path)),
-                        last_probe: probe_config.as_ref().map(|_| ProbeResult::Failed),
-                    });
-
-                    on_freeze();
-                    break;
-                }
-            }
+            log_diagnostics(&diag);
+            on_freeze();
+            break;
         }
     }
+}
+
+/// Un paso del monitoreo: devuelve el diagnóstico cuando hay congelación confirmada.
+fn revisar_ciclo(
+    state: &mut MonitorState,
+    config: &RuntimeWatchdogConfig,
+    monitored_heartbeat: &RuntimeHeartbeat,
+    probe_config: Option<&HttpProbeConfig>,
+    now: Instant,
+    check_gap: Duration,
+) -> Option<DiagnosticState> {
+    /* Grace period: no evaluar durante los primeros segundos. */
+    if now.duration_since(state.started_at) < config.grace_period {
+        let current_seq = monitored_heartbeat.sequence();
+        if current_seq != 0 {
+            state.last_sequence = current_seq;
+            state.last_progress = now;
+        }
+        return None;
+    }
+
+    if monitor_gap_is_ambiguous(check_gap, config.freeze_after) {
+        eprintln!(
+            "[rt-watchdog] monitor suspendido durante {}s; baseline reiniciado",
+            check_gap.as_secs()
+        );
+        state.last_sequence = monitored_heartbeat.sequence();
+        state.last_progress = now;
+        state.consecutive_stalled = 0;
+        return None;
+    }
+
+    let current_sequence = monitored_heartbeat.sequence();
+    match decide_watchdog_state(
+        state.last_sequence,
+        current_sequence,
+        state.last_progress.elapsed(),
+        config.freeze_after,
+    ) {
+        WatchdogDecision::Progressed => {
+            state.last_sequence = current_sequence;
+            state.last_progress = now;
+            state.consecutive_stalled = 0;
+            None
+        }
+        WatchdogDecision::AwaitingFirstPulse | WatchdogDecision::Healthy => {
+            if current_sequence != state.last_sequence {
+                state.consecutive_stalled = 0;
+            }
+            None
+        }
+        WatchdogDecision::Frozen => evaluar_congelacion(state, probe_config, current_sequence, now),
+    }
+}
+
+/// Doble señal: solo confirma congelación si el HTTP probe (si existe) tampoco responde.
+fn evaluar_congelacion(
+    state: &mut MonitorState,
+    probe_config: Option<&HttpProbeConfig>,
+    current_sequence: u64,
+    now: Instant,
+) -> Option<DiagnosticState> {
+    state.consecutive_stalled += 1;
+    if let Some(pc) = probe_config {
+        if probe_respondio(pc) {
+            state.consecutive_stalled = 0;
+            state.last_progress = now;
+            return None;
+        }
+    }
+    if state.consecutive_stalled == 0 {
+        return None;
+    }
+    Some(DiagnosticState {
+        last_sequence: state.last_sequence,
+        current_sequence,
+        frozen_for: state.last_progress.elapsed(),
+        uptime: state.started_at,
+        probe_url: probe_config.map(|pc| format!("http://127.0.0.1:{}{}", pc.port, pc.path)),
+        last_probe: probe_config.map(|_| ProbeResult::Failed),
+    })
+}
+
+fn probe_respondio(pc: &HttpProbeConfig) -> bool {
+    http_probe_loopback(pc.port, &pc.path, pc.timeout) == ProbeResult::Responded
 }
 
 /// Spawns the runtime watchdog with double-signal freeze detection.
